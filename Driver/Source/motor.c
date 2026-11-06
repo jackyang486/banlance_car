@@ -125,12 +125,11 @@ void MOTOR_A_SetSpeed(int16_t speed)
 	
 	temp = speed;
 	
+	//限幅到PWM满量程
 	if(temp>3600){
 		temp = 3600;
 	}else if(temp<-3600){
 		temp = -3600;
-	}else{
-		temp = 0;
 	}
 	//设置方向
 	MOTOR_A_SetDirection(temp);
@@ -156,12 +155,11 @@ void MOTOR_B_SetSpeed(int16_t speed)
 	
 	temp = speed;
 	
+	//限幅到PWM满量程
 	if(temp>3600){
 		temp = 3600;
 	}else if(temp<-3600){
 		temp = -3600;
-	}else{
-		temp = 0;
 	}
 	//设置方向
 	MOTOR_B_SetDirection(temp);

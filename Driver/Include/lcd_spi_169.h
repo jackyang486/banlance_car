@@ -105,8 +105,8 @@ void LCD_ClearRect(uint16_t x, uint16_t y, uint16_t width, uint16_t height); // 
 void LCD_DrawPoint(uint16_t x, uint16_t y, uint32_t color); // 在指定坐标画点
 void LCD_DisplayChar(uint16_t x, uint16_t y, uint8_t c); // 在指定坐标显示字符
 void LCD_DisplayString(uint16_t x, uint16_t y, char *p); // 在指定坐标显示字符串
-void LCD_DisplayNum(uint16_t x, uint16_t y, int num, uint8_t len);		 // 在指定坐标轴显示整数值
-void LCD_DisplayFloat(uint16_t x,uint16_t y,float num,char* format,uint8_t len);  // 在指定坐标轴显示浮点数值
+void LCD_DisplayNum(uint16_t x, uint16_t y, int num, uint8_t len);		 // 在指定坐标显示整数，len为清除区域的字符数
+void LCD_DisplayFloat(uint16_t x,uint16_t y,float num,char* format,uint8_t len);  // 在指定坐标显示浮点数，len为清除区域的字符数
 void LCD_SetTextFont(pFONT *fonts);                    // 设置文本字体
 void LCD_DisplayChinese(uint16_t x, uint16_t y, char *pText);   // 在指定坐标显示中文
 void LCD_DisplayText(uint16_t x, uint16_t y, char *pText);      // 在指定坐标显示文本
@@ -189,5 +189,4 @@ void ballPostion(uint16_t x,uint16_t y,uint16_t r);
 //自定义函数
 void circleMoveByMpuAngle(float rollAngle,float pithAngle);
 #endif  
-
 

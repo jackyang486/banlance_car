@@ -666,18 +666,41 @@ void LCD_DisplayString(uint16_t x, uint16_t y, char *p)
 ******************************************************************************************/
 void LCD_DisplayNum(uint16_t x, uint16_t y, int num, uint8_t len)
 {
-	 char str[20];
-	 LCD_ClearRect(x,y,len,LCD_AsciiFonts->Height);
-   sprintf(str, "%d", num); 
-   LCD_DisplayString(x,y,str);
+	char str[20];
+	uint8_t text_len = 0;
+	uint16_t clear_width;
+
+	sprintf(str, "%d", num);
+	while (str[text_len] != '\0')
+	{
+		text_len++;
+	}
+	if (text_len > len)
+	{
+		len = text_len;
+	}
+	clear_width = len * LCD_AsciiFonts->Width;
+	LCD_ClearRect(x, y, clear_width, LCD_AsciiFonts->Height);
+	LCD_DisplayString(x, y, str);
 }
 
 void LCD_DisplayFloat(uint16_t x,uint16_t y,float num,char* format,uint8_t len){
-	
-  char str[20];	
-	LCD_ClearRect(x,y,len,LCD_AsciiFonts->Height);
-  sprintf(str, format, num); 
-  LCD_DisplayString(x,y,str);
+	char str[20];
+	uint8_t text_len = 0;
+	uint16_t clear_width;
+
+	sprintf(str, format, num);
+	while (str[text_len] != '\0')
+	{
+		text_len++;
+	}
+	if (text_len > len)
+	{
+		len = text_len;
+	}
+	clear_width = len * LCD_AsciiFonts->Width;
+	LCD_ClearRect(x, y, clear_width, LCD_AsciiFonts->Height);
+	LCD_DisplayString(x, y, str);
 }
 
 /*****************************************************************************************
@@ -1818,4 +1841,3 @@ void circleMoveByMpuAngle(float rollAngle,float pithAngle){
 	}
 	ballPostion(current_x,current_y,ballpostion.radius);
 }
-

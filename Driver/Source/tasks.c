@@ -182,7 +182,7 @@ void lcd_task(void *pvParameters){
 		LCD_SetColor(LIGHT_BLUE);
 		//显示陀螺仪的角度和角速度
 		LCD_DisplayFloat(85,15,mpu_angle.balanceAngle,"%.2f",6);
-	  LCD_DisplayFloat(85,35,mpu_angle.balanceGyro,"%.2f",6);
+	    LCD_DisplayFloat(85,35,mpu_angle.balanceGyro,"%.2f",6);
 		LCD_DisplayFloat(85,55,mpu_angle.turnAngle,"%.2f",6);
 		LCD_DisplayFloat(85,75,mpu_angle.turnGyro,"%.2f",6);
 		//显示轮子实时速度

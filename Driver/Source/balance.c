@@ -4,6 +4,11 @@
 #include "encoder.h"
 #include "motor.h"
 
+//PID输出限幅定义
+#define ANGLE_OUT_MAX    3600   //直立环输出限幅
+#define VELOCITY_OUT_MAX 2000   //速度环输出限幅
+#define TURN_OUT_MAX     2000   //转向环输出限幅
+
 //内部函数定义
 int16_t Balance_AngleCtl(int16_t target, float angle, float gyro);  
 int16_t Balance_VelocityCtl(int16_t t_vx, float r_vx ); 
@@ -126,6 +131,10 @@ int16_t Balance_AngleCtl(int16_t target, float angle, float gyro)
 	//计算总输出值
 	out =  p_out + d_out;
 	
+	//输出限幅，防止溢出回绕
+	if(out > ANGLE_OUT_MAX) out = ANGLE_OUT_MAX;
+	else if(out < -ANGLE_OUT_MAX) out = -ANGLE_OUT_MAX;
+	
 	//调试数据查看
 	//printf("@%d %d %d \r\n ",out, p_out, d_out); 
 	
@@ -159,16 +168,19 @@ int16_t Balance_VelocityCtl(int16_t t_vx, float r_vx)
 	//速度积分计算出位移，单位m，积分时间10ms
 	velocity_integral += velocity_bias*0.01f;  
 	
-	//计算目标速度（单位为m/s）,vx单位为mm/s,积分时间0.01s
-	velocity_target = t_vx*0.001f*0.01f;
-	
-	//加入目标速度控制，控制行驶速度
-	velocity_integral += velocity_target; 
-	
-	//如果电机停止，则清除积分项
+	//如果电机停止，则清除积分项和滤波器状态
 	if(ax_robot_move_enable == 0)
 	{
 		velocity_integral = 0;
+		velocity_bias = 0;
+	}
+	else
+	{
+		//计算目标速度（单位为m/s）,vx单位为mm/s,积分时间0.01s
+		velocity_target = t_vx*0.001f*0.01f;
+		
+		//加入目标速度控制，控制行驶速度
+		velocity_integral += velocity_target; 
 	}
 	
 	//限制积分饱和
@@ -181,6 +193,10 @@ int16_t Balance_VelocityCtl(int16_t t_vx, float r_vx)
 	
 	//计算总输出值
 	out =  p_out + i_out;
+	
+	//输出限幅
+	if(out > VELOCITY_OUT_MAX) out = VELOCITY_OUT_MAX;
+	else if(out < -VELOCITY_OUT_MAX) out = -VELOCITY_OUT_MAX;
 	
     //调试数据查看
 	//printf("@%d %d %d \r\n ", out, p_out,i_out);   
@@ -207,14 +223,16 @@ int16_t Balance_TurnCtl(int16_t t_vw, float r_vw)
 	static int16_t p_out=0,d_out=0,out=0;  
 
 
-	//如果电机停止，则清除转向输出
+	//计算转向速度偏差
+	bias = t_vw - r_vw;
+	
+	//如果电机停止，则清除转向输出，不参与累积
 	if(ax_robot_move_enable == 0)
 	{
 		out = 0;
+		bias_last = bias;
+		return 0;
 	}	
-
-	//计算转向速度偏差
-	bias = t_vw - r_vw;
 	
 	//计算平衡转向控制PWM输出
 	p_out =  ax_turn_kp * bias * 0.001f;  
@@ -222,6 +240,10 @@ int16_t Balance_TurnCtl(int16_t t_vw, float r_vw)
 	
 	//计算总输出值
 	out +=  p_out + d_out;
+	
+	//输出限幅，防止累积溢出
+	if(out > TURN_OUT_MAX) out = TURN_OUT_MAX;
+	else if(out < -TURN_OUT_MAX) out = -TURN_OUT_MAX;
 	
 	//记录上次偏差
 	bias_last = bias;
