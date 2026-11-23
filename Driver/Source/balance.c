@@ -3,6 +3,11 @@
 #include "robot.h"
 #include "encoder.h"
 #include "motor.h"
+#include "FreeRTOS.h"
+#include "task.h"
+
+//平衡控制任务句柄，定义在main.c
+extern TaskHandle_t ControlTask_Handler;
 
 //PID输出限幅定义
 #define ANGLE_OUT_MAX    3600   //直立环输出限幅
@@ -28,6 +33,8 @@ volatile uint8_t mpu6050_dmp_ready = 0;
   */
 void EXTI9_5_IRQHandler(void)
 {
+	BaseType_t xHigherPriorityTaskWoken = pdFALSE;
+	
 	//确认中断,进入控制周期
 	if(EXTI_GetITStatus(EXTI_Line5) != RESET) 
 	{		
@@ -35,6 +42,12 @@ void EXTI9_5_IRQHandler(void)
 		//清除中断标志位
 		EXTI_ClearITPendingBit(EXTI_Line5);
 		
+		//通知平衡控制任务执行控制周期（严格与IMU数据就绪同步）
+		if(ControlTask_Handler != NULL)
+		{
+			vTaskNotifyGiveFromISR(ControlTask_Handler, &xHigherPriorityTaskWoken);
+			portYIELD_FROM_ISR(xHigherPriorityTaskWoken);
+		}
 	}
 }
 
@@ -222,7 +235,6 @@ int16_t Balance_TurnCtl(int16_t t_vw, float r_vw)
 	//PID输出值
 	static int16_t p_out=0,d_out=0,out=0;  
 
-
 	//计算转向速度偏差
 	bias = t_vw - r_vw;
 	
@@ -233,6 +245,7 @@ int16_t Balance_TurnCtl(int16_t t_vw, float r_vw)
 		bias_last = bias;
 		return 0;
 	}	
+	
 	
 	//计算平衡转向控制PWM输出
 	p_out =  ax_turn_kp * bias * 0.001f;  

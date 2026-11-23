@@ -201,14 +201,14 @@ void lcd_task(void *pvParameters){
 	 }
 }
 
-//平衡控制任务
+//平衡控制任务，由MPU6050 INT中断通知驱动，与IMU数据就绪严格10ms同步
 void balance_task(void *pvParameters)
 {
-	TickType_t last_wake_time = xTaskGetTickCount();
 	while (1)
 	{
+		//阻塞等待MPU6050 INT中断通知（10ms一次）
+		ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
 		Balance_execute();
-		vTaskDelayUntil(&last_wake_time, 10);
 	}
 }
 
