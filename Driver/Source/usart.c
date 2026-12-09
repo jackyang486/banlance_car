@@ -35,6 +35,7 @@ static uint8_t uart1_rx_ok = 0;	 // 接收成功标志
 static u8 UART_RX_BUF[40];		 // 接收缓冲，数据内容小于等于32Byte
 static u8 UART_RX_CON = 0;		 // 接收计数器
 static u8 UART_RX_CHECKSUM;		 // 帧头部分校验和
+static uint8_t uart1_tx_buf[40];     //发送缓冲
 
 /***************************************************************************************************
  *	函 数 名: Usart_Init
@@ -83,6 +84,52 @@ void Usart1_Init(u32 bound)
 	USART_Cmd(USART1, ENABLE);					   // 使能串口1
 }
 
+
+/**
+  * @简  述  UART 发送数据（X-Protocol协议）
+  * @参  数  *pbuf：发送数据指针
+  *          len：发送数据长度个数，≤27 (32-5)
+  *          num：帧号，帧编码
+  * @返回值	 无
+  */
+void AX_UART1_SendPacket(uint8_t *pbuf, uint8_t len, uint8_t num)
+{
+	uint8_t i,cnt;	
+  uint8_t tx_checksum = 0;//发送校验和
+	
+	if(len <= 32)
+	{
+		/******获取数据******/
+		uart1_tx_buf[0] = 0xAA;    //帧头
+		uart1_tx_buf[1] = 0x55;    //
+		uart1_tx_buf[2] = len+5;  //根据输出长度计算帧长度
+		uart1_tx_buf[3] = num;    //帧编码
+		
+		for(i=0; i<len; i++)
+		{
+			uart1_tx_buf[4+i] = *(pbuf+i);
+		}
+		
+		/******计算校验和******/	
+		cnt = 4+len;
+		for(i=0; i<cnt; i++)
+		{
+			tx_checksum = tx_checksum + uart1_tx_buf[i];
+		}
+		uart1_tx_buf[i] = tx_checksum;
+		
+		
+		/******发送数据******/	
+		cnt = 5+len;
+		
+		//查询传输方式
+		for(i=0; i<cnt; i++)
+		{
+			USART_SendData(USART1, uart1_tx_buf[i]);
+			while(USART_GetFlagStatus(USART1,USART_FLAG_TC) != SET);
+		}
+	}
+}
 
 /***************************************************************************************************
  *	函 数 名: USART1_IRQHandler

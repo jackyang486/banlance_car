@@ -23,7 +23,6 @@ void Balance_FallProtect(void);
 void Balance_PutDown(void);
 void ROS_SendDataHandle(void); 
 void DBG_SendDataHandle(void); 
-volatile uint8_t mpu6050_dmp_ready = 0;
 
 /**
   * @简  述  平衡小车控制核心代码
@@ -38,7 +37,6 @@ void EXTI9_5_IRQHandler(void)
 	//确认中断,进入控制周期
 	if(EXTI_GetITStatus(EXTI_Line5) != RESET) 
 	{		
-		mpu6050_dmp_ready = 1;
 		//清除中断标志位
 		EXTI_ClearITPendingBit(EXTI_Line5);
 		
@@ -55,12 +53,10 @@ void Balance_execute(void){
 		
 	static float balance_angle,balance_gyro,turn_gyro;
 	static float wheel_vel;
+	static uint8_t cnt=0;
 	int16_t wheel_pwm_l,wheel_pwm_r;
-	
-	if (mpu6050_dmp_ready)
-		{
-      	 mpu6050_dmp_ready = 0;        
-        	//获取IMU数据
+	       
+     //获取IMU数据
 		if (AX_MPU6050_DMP_GetData(ax_gyro_data,ax_acc_data,ax_angle_data) != 0)
 		{
 			MOTOR_A_SetSpeed(0);
@@ -113,7 +109,32 @@ void Balance_execute(void){
 		Balance_PutDown();
 		//平衡角度小于>45度或者小于-45度角时，停止转动。
 		Balance_FallProtect();	
-   }
+		
+		//发送数据, 50HZ发送频率
+		if(cnt != 0)
+		{
+			//ROS模式下发送ROS数据
+			if(ax_control_mode == CTL_ROS)
+			{
+				ROS_SendDataHandle();
+			}
+			
+			//非ROS，控制模式下发送平衡调试数据，功能模式不发送
+			else
+			{
+				//判断是否在控制模式下
+				if(ax_control_mode < CTL_ROS)
+				{
+					DBG_SendDataHandle();
+				}
+			}
+			
+		   cnt = 0;
+		}
+		else
+		{
+			cnt++;
+		}
 
 }
 
@@ -436,7 +457,7 @@ void DBG_SendDataHandle(void)
 	comdata[11] = (u8)( temp[1] );
 	
 	//USB串口发送数据（与调试串口共用，需要调试时可注释掉该句）
-  //  AX_UART1_SendPacket(comdata, 12, ID_UTX_DBG);	
+  AX_UART1_SendPacket(comdata, 12, ID_UTX_DBG);	
 		
 }
 
